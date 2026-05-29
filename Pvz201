@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f172a">
+    
+    <title>ПВЗ График Pro</title>
+    
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2329/2329113.png">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --accent: #6366f1;
+            --accent-grad: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            --secondary-grad: linear-gradient(135deg, #ec4899 0%, #f43f5e 100%);
+            --bg: #f8fafc;
+            --card: rgba(255, 255, 255, 0.9);
+            --text: #0f172a;
+            --border: rgba(226, 232, 240, 0.8);
+            --blur: blur(15px);
+        }
+
+        /* ТЕМЫ */
+        body.dark { --bg: #0f172a; --card: rgba(30, 41, 59, 0.7); --text: #f1f5f9; --border: rgba(255,255,255,0.1); }
+        body.theme-indigo { --bg: #1e1b4b; --card: rgba(49, 46, 129, 0.6); --text: #e0e7ff; --border: rgba(129, 140, 248, 0.2); }
+        body.theme-midnight { --bg: #020617; --card: rgba(15, 23, 42, 0.8); --text: #94a3b8; --border: rgba(51, 65, 85, 0.5); }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            margin: 0; padding: clamp(10px, 4vw, 30px); font-family: 'Inter', sans-serif; 
+            background: var(--bg); color: var(--text); 
+            transition: all 0.5s ease; min-height: 100vh;
+        }
+
+        /* ЛОАДЕР */
+        #loader {
+            position: fixed; inset: 0; background: var(--bg); z-index: 99999;
+            display: flex; align-items: center; justify-content: center; flex-direction: column;
+        }
+        .loader-box {
+            width: 100px; height: 100px; background: var(--accent-grad);
+            border-radius: 28px; display: flex; align-items: center; justify-content: center;
+            font-size: 50px; color: white; box-shadow: 0 25px 50px rgba(99, 102, 241, 0.4);
+            animation: floatingBox 3s infinite ease-in-out;
+        }
+        @keyframes floatingBox { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-20px) rotate(5deg); } }
+
+        /* ШАПКА */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+        .logo-group { display: flex; align-items: center; gap: 12px; }
+        .logo-icon { width: 48px; height: 48px; background: var(--accent-grad); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: white; animation: swing 4s infinite; }
+        @keyframes swing { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+
+        .btn-group { display: flex; gap: 8px; align-items: center; }
+        button {
+            height: 44px; padding: 0 15px; border: 1px solid var(--border); border-radius: 12px;
+            background: var(--card); color: var(--text); font-weight: 700; font-size: 13px;
+            cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 8px; backdrop-filter: var(--blur);
+        }
+        button.primary { background: var(--accent-grad); color: white; border: none; box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2); }
+
+        /* КАРТОЧКИ */
+        .card {
+            background: var(--card); border-radius: 24px; padding: 20px; margin-bottom: 20px;
+            border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.04);
+        }
+        .inputs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        input { width: 100%; padding: 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-weight: 600; }
+
+        .grid-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+        .cal-header { display: flex; flex-direction: column; gap: 5px; margin-bottom: 15px; text-align: center; }
+        .cal-title { padding: 10px; color: white; border-radius: 12px; font-weight: 800; text-transform: uppercase; font-size: 12px; }
+        .cal-date-label { font-size: 14px; font-weight: 800; opacity: 0.9; }
+
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+        .day-cell { 
+            aspect-ratio: 1; display: flex; align-items: center; justify-content: center; 
+            background: rgba(0,0,0,0.03); border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        body.dark .day-cell { background: rgba(255,255,255,0.05); }
+        .day-cell.active1 { background: var(--accent-grad) !important; color: white !important; }
+        .day-cell.active2 { background: var(--secondary-grad) !important; color: white !important; }
+        .day-cell.today { outline: 2px solid var(--text); }
+
+        .stats-container { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .stat-item { padding: 20px; border-radius: 22px; color: white; text-align: center; }
+
+        /* МОДАЛКА */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(12px); z-index: 10001; align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: var(--card); padding: 30px; border-radius: 30px; border: 1px solid var(--border); max-width: 400px; width: 100%; text-align: center; }
+
+        /* --- СТИЛИ ДЛЯ ПЕЧАТИ --- */
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; padding: 0 !important; margin: 0 !important; }
+            #app { width: 100% !important; }
+            .grid-layout { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+            .card { box-shadow: none !important; border: 1px solid #ddd !important; margin-bottom: 10px !important; padding: 10px !important; page-break-inside: avoid !important; }
+            .day-cell { border: 1px solid #eee !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; font-size: 10px !important; }
+            .cal-title, .stat-item { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body class="dark">
+
+<div id="loader">
+    <div class="loader-box">📦</div>
+    <p style="margin-top: 20px; font-weight: 800; color: var(--accent); letter-spacing: 1px;">ПВЗ ГРАФИК СОТРУДНИКОВ</p>
+</div>
+
+<div id="app">
+    <div class="header no-print">
+        <div class="logo-group">
+            <div class="logo-icon">📦</div>
+            <b style="font-size:18px;">График ПВЗ</b>
+        </div>
+        <div class="btn-group">
+            <button onclick="nextTheme()">🎨</button>
+            <button onclick="openAbout()">ℹ️ О программе</button>
+            <button onclick="window.print()" class="primary">📄 PDF Отчет</button>
+        </div>
+    </div>
+
+    <div class="card no-print">
+        <div class="inputs-grid">
+            <input type="text" id="name1" placeholder="Сотрудник 1" oninput="save()">
+            <input type="text" id="name2" placeholder="Сотрудник 2" oninput="save()">
+        </div>
+    </div>
+
+    <div class="grid-layout" id="print-area">
+        <div class="card">
+            <div class="cal-header">
+                <div id="head1" class="cal-title" style="background:var(--accent-grad)">---</div>
+                <div id="label1" class="cal-date-label">---</div>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;" class="no-print">
+                <button onclick="changeMonth(1, -1)">←</button>
+                <button onclick="changeMonth(1, 1)">→</button>
+            </div>
+            <div class="calendar-grid" id="grid1"></div>
+        </div>
+
+        <div class="card">
+            <div class="cal-header">
+                <div id="head2" class="cal-title" style="background:var(--secondary-grad)">---</div>
+                <div id="label2" class="cal-date-label">---</div>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;" class="no-print">
+                <button onclick="changeMonth(2, -1)">←</button>
+                <button onclick="changeMonth(2, 1)">→</button>
+            </div>
+            <div class="calendar-grid" id="grid2"></div>
+        </div>
+    </div>
+
+    <div class="card no-print">
+        <div class="stats-container">
+            <div class="stat-item" style="background:var(--accent-grad)">
+                <h2 id="st-val1" style="margin:0; font-size:28px;">0</h2>
+                <small id="st-mon1">---</small>
+            </div>
+            <div class="stat-item" style="background:var(--secondary-grad)">
+                <h2 id="st-val2" style="margin:0; font-size:28px;">0</h2>
+                <small id="st-mon2">---</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="aboutModal" class="modal" onclick="closeAbout()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="logo-icon" style="margin: 0 auto 20px; width: 60px; height: 60px; font-size: 30px;">📦</div>
+        <h3 style="margin:0;">О программе</h3>
+        <p style="font-size: 14px; opacity: 0.7; line-height: 1.6; margin-top: 15px; text-align: left;">
+            <b>Автор:</b> Роман Геворгян<br>
+            <b>Версия:</b> 12.0 (PWA Edition)<br><br>
+            • Установите как приложение на экран Домой.<br>
+            • Автоматическая темная тема.<br>
+            • PDF отчет для 2-х сотрудников.
+        </p>
+        <button class="primary" onclick="closeAbout()" style="width:100%; margin-top:20px; justify-content:center;">Закрыть</button>
+    </div>
+</div>
+
+<script>
+    // --- НАСТРОЙКИ PWA ---
+    const manifest = {
+        "name": "ПВЗ График сотрудников",
+        "short_name": "ПВЗ График",
+        "start_url": ".",
+        "display": "standalone",
+        "background_color": "#0f172a",
+        "theme_color": "#6366f1",
+        "icons": [{
+            "src": "https://cdn-icons-png.flaticon.com/512/2329/2329113.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }]
+    };
+    const stringManifest = JSON.stringify(manifest);
+    const blob = new Blob([stringManifest], {type: 'application/json'});
+    const manifestURL = URL.createObjectURL(blob);
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = manifestURL;
+    document.head.appendChild(link);
+
+    // --- ОСНОВНАЯ ЛОГИКА ---
+    const STORAGE_KEY = 'PVZ_PWA_V12';
+    const months = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+    const themes = ['dark', '', 'theme-indigo', 'theme-midnight'];
+    
+    let state = {
+        names: ["", ""],
+        themeIdx: 0,
+        view: [{ m: new Date().getMonth(), y: new Date().getFullYear() }, { m: new Date().getMonth(), y: new Date().getFullYear() }],
+        shifts: {}
+    };
+
+    function init() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) state = JSON.parse(saved);
+
+        setTimeout(() => {
+            const loader = document.getElementById('loader');
+            loader.style.opacity = '0';
+            setTimeout(() => loader.style.display = 'none', 500);
+        }, 1500);
+
+        document.getElementById('name1').value = state.names[0] || "";
+        document.getElementById('name2').value = state.names[1] || "";
+        applyTheme();
+        render();
+    }
+
+    function save() {
+        state.names = [document.getElementById('name1').value, document.getElementById('name2').value];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        render();
+    }
+
+    function render() {
+        [1, 2].forEach(id => {
+            const v = state.view[id-1];
+            const name = state.names[id-1] || `Сотрудник ${id}`;
+            document.getElementById(`head${id}`).innerText = name;
+            document.getElementById(`label${id}`).innerText = `${months[v.m]} ${v.y}`;
+            document.getElementById(`st-mon${id}`).innerText = months[v.m];
+
+            const grid = document.getElementById(`grid${id}`);
+            grid.innerHTML = "";
+            const first = new Date(v.y, v.m, 1).getDay();
+            const offset = first === 0 ? 7 : first;
+            for(let i=1; i < offset; i++) grid.innerHTML += `<div class="day-cell" style="visibility:hidden"></div>`;
+
+            const days = new Date(v.y, v.m + 1, 0).getDate();
+            const today = new Date();
+            let count = 0;
+
+            for(let d=1; d<=days; d++) {
+                const key = `${v.y}-${v.m}-${d}`;
+                const activeId = state.shifts[key];
+                if (activeId === id) count++;
+
+                const cell = document.createElement('div');
+                cell.className = `day-cell ${activeId === id ? 'active'+id : ''} ${today.getDate()===d && today.getMonth()===v.m && today.getFullYear()===v.y ? 'today' : ''}`;
+                cell.innerText = d;
+                cell.onclick = () => {
+                    state.shifts[key] = (state.shifts[key] === id) ? null : id;
+                    save();
+                };
+                grid.appendChild(cell);
+            }
+            document.getElementById(`st-val${id}`).innerText = count;
+        });
+    }
+
+    function changeMonth(id, delta) {
+        let v = state.view[id-1];
+        v.m += delta;
+        if (v.m > 11) { v.m = 0; v.y++; } else if (v.m < 0) { v.m = 11; v.y--; }
+        save();
+    }
+
+    function nextTheme() { state.themeIdx = (state.themeIdx + 1) % themes.length; applyTheme(); save(); }
+    function applyTheme() { document.body.className = themes[state.themeIdx]; }
+    function openAbout() { document.getElementById('aboutModal').style.display = 'flex'; }
+    function closeAbout() { document.getElementById('aboutModal').style.display = 'none'; }
+
+    window.onload = init;
+</script>
+</body>
+</html>
